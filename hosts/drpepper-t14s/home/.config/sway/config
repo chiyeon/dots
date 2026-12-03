@@ -110,7 +110,8 @@ input type:touchpad {
 
     # Exit sway (logs you out of your Wayland session)
     # bindsym $mod+Shift+q exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
-    bindsym $mod+Shift+q exec wlogout
+    # 3 x ~110px buttons centered on the 1920x1200 panel
+    bindsym $mod+Shift+q exec wlogout -b 3 -c 6 -r 0 -L 789 -R 789 -T 545 -B 545
 #
 # Moving around:
 #

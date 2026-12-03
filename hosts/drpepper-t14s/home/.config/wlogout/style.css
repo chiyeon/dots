@@ -1,55 +1,41 @@
+/* Same palette/font as swaybar + mako.
+   Button size/placement comes from the margins passed in sway/config. */
+
 * {
    background-image: none;
    box-shadow: none;
+   text-shadow: none;
 }
 
 window {
-   background-color: rgba(17, 24, 38, 0.9); /* cachydblue with alpha */
-   background-color: rgba(24, 24, 24, 0.9);
+   background-color: rgba(26, 29, 27, 0.75); /* #1a1d1b */
 }
 
 button {
+   font-family: cherry, Cozette;
+   font-size: 11pt;
+   color: #d8d6cf;
+   background-color: #1a1d1b;
+   border: 1px solid #2a2e2b;
    border-radius: 0;
-   border-color: #767676; /* cachydgreen */
-   text-decoration-color: #ffffff; /* cachywhite */
-   color: #ffffff; /* cachywhite */
-   background-color: #222222; /* cachydblue */
-   border-style: solid;
-   border-width: 1px;
+   margin: 0;
+   padding: 0 0 10px 0;
    background-repeat: no-repeat;
-   background-position: center;
-   background-size: 25%;
-   margin-top: 150px;
-   margin-bottom: 150px;
-   margin: 200px 10px;
-   border-radius: 20px;
-}
-
-button:focus, button:active, button:hover {
-   background-color: #98BD5E; /* cachymgreen */
+   background-position: center 38%;
+   background-size: 28px;
    outline-style: none;
 }
 
-#lock {
-   background-image: image(url("/usr/share/wlogout/icons/lock.png"), url("/usr/local/share/wlogout/icons/lock.png"));
+/* like a focused workspace; symbolic icons follow the text color */
+button:focus, button:hover, button:active {
+   color: #1a1d1b;
+   background-color: #4f8a8b;
+   border-color: #4f8a8b;
 }
 
-#logout {
-   background-image: image(url("/usr/share/wlogout/icons/logout.png"), url("/usr/local/share/wlogout/icons/logout.png"));
-}
-
-#suspend {
-   background-image: image(url("/usr/share/wlogout/icons/suspend.png"), url("/usr/local/share/wlogout/icons/suspend.png"));
-}
-
-#hibernate {
-   background-image: image(url("/usr/share/wlogout/icons/hibernate.png"), url("/usr/local/share/wlogout/icons/hibernate.png"));
-}
-
-#shutdown {
-   background-image: image(url("/usr/share/wlogout/icons/shutdown.png"), url("/usr/local/share/wlogout/icons/shutdown.png"));
-}
-
-#reboot {
-   background-image: image(url("/usr/share/wlogout/icons/reboot.png"), url("/usr/local/share/wlogout/icons/reboot.png"));
-}
+#lock      { background-image: -gtk-icontheme("system-lock-screen-symbolic"); }
+#logout    { background-image: -gtk-icontheme("system-log-out-symbolic"); }
+#suspend   { background-image: -gtk-icontheme("media-playback-pause-symbolic"); }
+#hibernate { background-image: -gtk-icontheme("media-playback-stop-symbolic"); }
+#shutdown  { background-image: -gtk-icontheme("system-shutdown-symbolic"); }
+#reboot    { background-image: -gtk-icontheme("system-reboot-symbolic"); }
