@@ -6,33 +6,31 @@ padding=8,12
 max-visible=6
 max-icon-size=48
 font=General Sans 10
-border-size=0
+border-size=1
+border-radius=0
 
 # colors
 background-color=#1a1d1b
 text-color=#d8d6cf
+border-color=#2a2e2b
 
 # behavior
 default-timeout=6000
 
 [urgency=critical]
 default-timeout=0
-border-size=2
 border-color=#bf616a
 
 [summary~="^(volume|brightness)$"]
 anchor=bottom-center
 outer-margin=0,0,72,0
 width=240
-height=30
-padding=6,14
-border-size=0
-border-radius=15
+height=16
+padding=0,14
 default-timeout=1200
-font=General Sans Bold 10
+font=cherry, Cozette 11
 format=%b
 text-alignment=center
-background-color=#2a2e2b
 text-color=#f0eee9
 
 [summary="volume"]

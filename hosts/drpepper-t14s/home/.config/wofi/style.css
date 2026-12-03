@@ -1,54 +1,65 @@
+/* Same palette/font as wlogout + swaybar + mako. */
+
 * {
-    font-family: "General Sans", sans-serif;
-    font-size: 15px;
+    font-family: cherry, Cozette;
+    font-size: 11pt;
+    box-shadow: none;
+    text-shadow: none;
 }
 
 window {
-    margin: 0px;
+    margin: 0;
+    background-color: #1a1d1b;
+    border: 1px solid #2a2e2b;
+    border-radius: 0;
+}
+
+#outer-box {
+    margin: 0;
+    padding: 6px;
+    border: none;
     background-color: transparent;
 }
 
 #input {
-    margin: 5px;
-    border: none;
-    color: #f8f8f2;
-    background-color: #1C1C1C;
+    margin: 0 0 6px 0;
+    padding: 4px 8px;
+    color: #d8d6cf;
+    background-color: #1a1d1b;
+    border: 1px solid #2a2e2b;
+    border-radius: 0;
+    outline-style: none;
 }
 
-#inner-box {
-    margin: 5px;
-    border: none;
-    background-color: #121413;
+#input:focus {
+    border-color: #4f8a8b;
 }
 
-#outer-box {
-    margin: 5px;
-    border: none;
-    background-color: #121413;
-}
-
+#inner-box,
 #scroll {
-    margin: 0px;
+    margin: 0;
     border: none;
+    background-color: transparent;
+}
+
+#entry {
+    padding: 3px 8px;
+    border: 1px solid transparent;
+    border-radius: 0;
 }
 
 #text {
-    margin: 5px;
-    border: none;
-    color: #f8f8f2;
-} 
-
-#entry.activatable #text {
-    color: #282a36;
+    margin: 0;
+    color: #d8d6cf;
 }
 
-#entry > * {
-    color: #f8f8f2;
-}
-
+/* like a focused workspace / hovered wlogout button */
 #entry:selected {
-    background-color: #1c1c1c;
+    background-color: #4f8a8b;
+    border-color: #4f8a8b;
+    outline-style: none;
 }
 
 #entry:selected #text {
+    color: #1a1d1b;
 }
