@@ -112,7 +112,7 @@ else
 fi
 alias grep='grep --color=auto'
 alias g='grep'
-alias diff='diff --color=auto'
+diff --color=auto /dev/null /dev/null &>/dev/null && alias diff='diff --color=auto'
 alias l='ls'
 alias ll='ls -l'
 alias la='ls -lA'
