@@ -1,7 +1,15 @@
 #!/usr/bin/python
 
 import os
+import sys
 import imaplib
+
+# mail.py is a symlink into the dots repo, and Python looks for imports next
+# to the real file, i.e. inside the repo. Look in ~/.config/waybar first so
+# mailsecrets.py can live outside the repo, and don't write a .pyc of it.
+sys.path.insert(0, os.path.join(
+    os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "waybar"))
+sys.dont_write_bytecode = True
 
 import mailsecrets
 
