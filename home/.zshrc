@@ -25,6 +25,16 @@ setopt EXTENDED_GLOB
 autoload -Uz compinit && compinit
 _comp_options+=(globdots)
 
+# Colors: GNU dircolors fills LS_COLORS for ls and the completion menu;
+# without it (macOS) BSD ls colors via CLICOLOR
+if (( $+commands[dircolors] )); then
+    eval "$(dircolors -b)"
+elif (( $+commands[gdircolors] )); then
+    eval "$(gdircolors -b)"
+else
+    export CLICOLOR=1
+fi
+
 # Visual Menu & Colors
 zstyle ':completion:*' menu select
 zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
