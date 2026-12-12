@@ -36,29 +36,50 @@ zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
 autoload -Uz select-word-style && select-word-style bash
 
 # --- KEYBINDS ---
-# Up/Down search history for what you've already typed
+# emacs keymap on purpose: with EDITOR=vim, zsh would pick vi mode by itself
+bindkey -e
+
 autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
 zle -N up-line-or-beginning-search
 zle -N down-line-or-beginning-search
-for k in '^[[A' '^[OA'; do bindkey $k up-line-or-beginning-search; done
-for k in '^[[B' '^[OB'; do bindkey $k down-line-or-beginning-search; done
 
-# Make sure ctrl+r works in tmux
-bindkey '^R' history-incremental-search-backward
+# bind a widget to each non-empty sequence: the terminfo entry for the key
+# first, then the raw sequences terminals commonly send
+_bindkeys() {
+    local widget=$1 seq; shift
+    for seq in "$@"; do [[ -n $seq ]] && bindkey -- "$seq" $widget; done
+}
+
+# Up/Down search history for what you've already typed
+_bindkeys up-line-or-beginning-search   "$terminfo[kcuu1]" '^[[A' '^[OA'
+_bindkeys down-line-or-beginning-search "$terminfo[kcud1]" '^[[B' '^[OB'
+
+# Home/End/Delete
+_bindkeys beginning-of-line "$terminfo[khome]" '^[[H' '^[OH' '^[[1~' '^A'
+_bindkeys end-of-line       "$terminfo[kend]"  '^[[F' '^[OF' '^[[4~' '^E'
+_bindkeys delete-char       "$terminfo[kdch1]" '^[[3~'
 
 # Word movement: Alt/Ctrl + Left/Right (plus Alt+B/F)
-for k in '^[[1;3D' '^[[1;5D' '^[b'; do bindkey $k backward-word; done
-for k in '^[[1;3C' '^[[1;5C' '^[f'; do bindkey $k forward-word; done
+_bindkeys backward-word "$terminfo[kLFT3]" "$terminfo[kLFT5]" '^[[1;3D' '^[[1;5D' '^[b'
+_bindkeys forward-word  "$terminfo[kRIT3]" "$terminfo[kRIT5]" '^[[1;3C' '^[[1;5C' '^[f'
 
-# Home/End/Delete (sequences vary by terminal, so bind the common ones)
-for k in '^A' '^[[H' '^[OH' '^[[1~'; do bindkey $k beginning-of-line; done
-for k in '^E' '^[[F' '^[OF' '^[[4~'; do bindkey $k end-of-line; done
-bindkey '^[[3~' delete-char
+# Shift+Tab walks the completion menu backwards
+_bindkeys reverse-menu-complete "$terminfo[kcbt]" '^[[Z'
 
 # Word deletion: Alt+Backspace / Alt+D
 bindkey '^[^?' backward-kill-word
 bindkey '^[d'  forward-kill-word
-unset k
+unfunction _bindkeys
+
+# terminfo key codes are what the terminal sends in "application mode", so
+# switch it on while zle edits a line and back off before a command runs
+if (( ${+terminfo[smkx]} && ${+terminfo[rmkx]} )); then
+    autoload -Uz add-zle-hook-widget
+    _keypad_on()  { echoti smkx }
+    _keypad_off() { echoti rmkx }
+    add-zle-hook-widget zle-line-init   _keypad_on
+    add-zle-hook-widget zle-line-finish _keypad_off
+fi
 
 # --- ALIASES & FUNCTIONS ---
 # Core
