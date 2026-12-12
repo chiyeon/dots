@@ -88,6 +88,11 @@ is_correct_symlink() {
     [[ -L "$target" && "$(readlink "$target")" == "$src" ]]
 }
 
+# True if the path is a symlink pointing somewhere inside this repo
+is_repo_link() {
+    [[ -L "$1" && "$(readlink "$1")" == "$SCRIPT_DIR"/* ]]
+}
+
 next_backup_path() {
     local target="$1"
     local bak="${target}.bak"
@@ -142,6 +147,14 @@ sync_file() {
     # Already the correct symlink — nothing to do
     if is_correct_symlink "$target" "$src"; then
         log "ok" "$disp" "already linked"
+        return
+    fi
+
+    # A link into this repo, just to another copy (home/ vs a host):
+    # relink it, there is nothing of the user's to back up
+    if is_repo_link "$target"; then
+        do_link "$src" "$target" || { fail "$disp" "could not relink"; return; }
+        log "linked" "$disp" "${dry_prefix}relinked"
         return
     fi
 
