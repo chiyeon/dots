@@ -13,6 +13,7 @@ MODE=""          # "" | "skip" | "overwrite"
 DRY_RUN=false
 TARGET_FILES=()  # specific files to sync (relative to home/)
 HOST=""          # optional host under hosts/, layered over home/
+FAILS=0          # files that could not be linked
 
 # ---------------------------------------------------------------------------
 # Output
@@ -89,23 +90,29 @@ next_backup_path() {
     echo "${bak}.${i}"
 }
 
+# Each returns non-zero on failure so the caller can report it.
+# -n: replace a symlink to a directory instead of creating a link inside it
 do_link() {
     local src="$1" target="$2"
-    $DRY_RUN && return
-    mkdir -p "$(dirname "$target")"
-    ln -sf "$src" "$target"
+    $DRY_RUN && return 0
+    mkdir -p "$(dirname "$target")" && ln -sfn "$src" "$target"
 }
 
 do_backup() {
     local target="$1" dest="$2"
-    $DRY_RUN && return
+    $DRY_RUN && return 0
     mv "$target" "$dest"
 }
 
 do_remove() {
     local target="$1"
-    $DRY_RUN && return
+    $DRY_RUN && return 0
     rm -f "$target"
+}
+
+fail() {
+    log "FAILED" "$1" "$2"
+    FAILS=$((FAILS + 1))
 }
 
 # ---------------------------------------------------------------------------
@@ -134,21 +141,24 @@ sync_file() {
                 return
                 ;;
             overwrite)
-                do_remove "$target"
-                do_link "$src" "$target"
+                do_remove "$target" && do_link "$src" "$target" \
+                    || { fail "$disp" "could not replace existing"; return; }
                 log "linked" "$disp" "${dry_prefix}overwrote existing"
                 ;;
             *)
                 # Default: backup if content differs, else just replace
-                if diff -q "$src" "$target" &>/dev/null 2>&1; then
-                    do_remove "$target"
-                    do_link "$src" "$target"
+                if diff -q "$src" "$target" &>/dev/null; then
+                    do_remove "$target" && do_link "$src" "$target" \
+                        || { fail "$disp" "could not replace identical file"; return; }
                     log "linked" "$disp" "${dry_prefix}replaced identical file"
                 else
                     local bak
                     bak="$(next_backup_path "$target")"
-                    do_backup "$target" "$bak"
-                    do_link "$src" "$target"
+                    # never link over a file whose backup failed
+                    do_backup "$target" "$bak" \
+                        || { fail "$disp" "backup failed, left untouched"; return; }
+                    do_link "$src" "$target" \
+                        || { fail "$disp" "backed up to $(basename "$bak") but link failed"; return; }
                     log "linked" "$disp" "${dry_prefix}backed up to $(basename "$bak")"
                 fi
                 ;;
@@ -157,7 +167,7 @@ sync_file() {
     fi
 
     # Target does not exist — fresh link
-    do_link "$src" "$target"
+    do_link "$src" "$target" || { fail "$disp" "could not create link"; return; }
     log "linked" "$disp" "${dry_prefix}new"
 }
 
@@ -286,6 +296,10 @@ main() {
     done
 
     echo ""
+    if (( FAILS > 0 )); then
+        echo "Done with $FAILS failure(s)." >&2
+        exit 1
+    fi
     echo "Done."
 }
 
