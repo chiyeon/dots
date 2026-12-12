@@ -22,7 +22,13 @@ setopt CORRECT
 setopt EXTENDED_GLOB
 
 # --- COMPLETION ---
-autoload -Uz compinit && compinit
+# dump and cache under ~/.cache instead of $HOME
+_zcache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+[[ -d $_zcache ]] || mkdir -p "$_zcache"
+autoload -Uz compinit && compinit -d "$_zcache/zcompdump"
+zstyle ':completion:*' use-cache on
+zstyle ':completion:*' cache-path "$_zcache"
+unset _zcache
 _comp_options+=(globdots)
 
 # Colors: GNU dircolors fills LS_COLORS for ls and the completion menu;
