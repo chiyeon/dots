@@ -198,6 +198,7 @@ Options:
   -s, --skip-existing   Skip files that already exist (mutually exclusive with -o)
   -o, --overwrite       Overwrite existing files without backup (mutually exclusive with -s)
   -f, --files PATHS...  Only sync specific files (paths relative to home/)
+  -H, --host NAME       Same as giving HOST; can come after --files
   -n, --dry-run         Show what would be done without making changes
   -h, --help            Show this help
 
@@ -231,6 +232,12 @@ parse_args() {
                     shift
                 done
                 ;;
+            -H|--host)
+                [[ $# -lt 2 ]] && err "--host requires a name"
+                [[ -n "$HOST" && "$HOST" != "$2" ]] && err "only one host allowed (got '$HOST' and '$2')"
+                HOST="$2"
+                shift 2
+                ;;
             -n|--dry-run)
                 DRY_RUN=true
                 shift
@@ -261,12 +268,9 @@ main() {
     ROOTS=("$DOTS_HOME")
 
     if [[ -n "$HOST" ]]; then
-        if [[ -d "$HOSTS_DIR/$HOST/home" ]]; then
-            ROOTS+=("$HOSTS_DIR/$HOST/home")
-        else
-            echo "warning: no host '$HOST' in hosts/, syncing common files only" >&2
-            HOST=""
-        fi
+        [[ -d "$HOSTS_DIR/$HOST/home" ]] \
+            || err "no host '$HOST' in hosts/ (available: $(ls "$HOSTS_DIR" 2>/dev/null | tr '\n' ' '))"
+        ROOTS+=("$HOSTS_DIR/$HOST/home")
     fi
 
     local files=()
