@@ -298,6 +298,6 @@ if $VIM_ENABLE_PLUGINS == '1' && filereadable(s:plug)
         \ 'ext': '.md',
     \ }]
 
-    " treat all .md files as VimWiki files
+    " only .md files inside the wiki dir are VimWiki files (1 would claim every .md)
     let g:vimwiki_global_ext = 0
 endif
