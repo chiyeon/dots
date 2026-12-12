@@ -7,6 +7,10 @@ SAVEHIST=100000
 # --- ZSH ---
 setopt share_history
 setopt histignorealldups
+setopt hist_ignore_space    # a leading space keeps a command out of history
+setopt hist_reduce_blanks
+setopt extended_history     # timestamps in the history file
+setopt interactive_comments
 setopt prompt_subst
 unsetopt BEEP
 
