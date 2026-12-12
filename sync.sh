@@ -60,11 +60,23 @@ get_target() {
 resolve_file() {
     local rel="$1" i
     for (( i=${#ROOTS[@]}-1; i>=0; i-- )); do
-        if [[ -e "${ROOTS[i]}/$rel" ]]; then
+        if [[ -e "${ROOTS[i]}/$rel" || -L "${ROOTS[i]}/$rel" ]]; then
             echo "${ROOTS[i]}/$rel"
             return
         fi
     done
+}
+
+# Home-relative paths of the files and symlinks under the given roots,
+# sorted and unique
+list_rel_paths() {
+    local root f
+    for root in "$@"; do
+        [[ -d "$root" ]] || continue
+        find "$root" -type f -print | while IFS= read -r f; do
+            echo "${f#"$root"/}"
+        done
+    done | LC_ALL=C sort -u
 }
 
 display_path() {
@@ -267,17 +279,13 @@ main() {
             files+=("$src")
         done
     else
-        # Index by home-relative path so later roots override earlier ones
-        local -A by_rel=()
-        local root f
-        for root in "${ROOTS[@]}"; do
-            while IFS= read -r -d '' f; do
-                by_rel["${f#"$root"/}"]="$f"
-            done < <(find "$root" -type f -print0)
-        done
-        while IFS= read -r -d '' f; do
-            files+=("${by_rel[$f]}")
-        done < <(printf '%s\0' "${!by_rel[@]}" | sort -z)
+        # Every home-relative path in any root, each resolved to the
+        # highest-priority root that has it (no associative arrays, so
+        # this runs on macOS's bash 3.2)
+        local rel
+        while IFS= read -r rel; do
+            files+=("$(resolve_file "$rel")")
+        done < <(list_rel_paths "${ROOTS[@]}")
     fi
 
     if [[ ${#files[@]} -eq 0 ]]; then
