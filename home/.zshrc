@@ -129,3 +129,6 @@ install-font() { mkdir -p ~/.local/share/fonts && cp -- "$@" ~/.local/share/font
 
 # greeting only in top-level shells (not tmux panes or nested shells)
 [[ -z $TMUX && $SHLVL -eq 1 ]] && (( $+commands[fastfetch] )) && fastfetch
+
+# opencode
+export PATH=/home/chi/.opencode/bin:$PATH
