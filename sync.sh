@@ -5,6 +5,9 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTS_HOME="$SCRIPT_DIR/home"
 HOSTS_DIR="$SCRIPT_DIR/hosts"
+# remembers the host between runs, outside the repo
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dots"
+HOST_FILE="$STATE_DIR/host"
 
 # ---------------------------------------------------------------------------
 # Options
@@ -14,6 +17,8 @@ DRY_RUN=false
 TARGET_FILES=()  # specific files to sync (relative to home/)
 HOST=""          # optional host under hosts/, layered over home/
 FAILS=0          # files that could not be linked
+NO_HOST=false    # --no-host: common files only, and forget the saved host
+PRUNE=false      # --prune: remove stale links even without a host switch
 
 # ---------------------------------------------------------------------------
 # Output
@@ -197,6 +202,40 @@ sync_file() {
 }
 
 # ---------------------------------------------------------------------------
+# Remove links into the repo that the current roots don't provide (files
+# from another host, or ones deleted from the repo that some root still
+# had), plus .bak copies that are themselves only links into the repo.
+# Anything that isn't a link into this repo is left alone.
+# ---------------------------------------------------------------------------
+prune_stale() {
+    local all_roots=("$DOTS_HOME") d rel t b
+    for d in "$HOSTS_DIR"/*/home; do
+        [[ -d "$d" ]] && all_roots+=("$d")
+    done
+    local dry_prefix=""
+    $DRY_RUN && dry_prefix="[dry] "
+
+    # paths some root has, minus the ones the current roots provide
+    while IFS= read -r rel; do
+        t="$HOME/$rel"
+        if is_repo_link "$t"; then
+            do_remove "$t" || { fail "$(display_path "$t")" "could not remove stale link"; continue; }
+            log "removed" "$(display_path "$t")" "${dry_prefix}not used by this host"
+        fi
+    done < <(LC_ALL=C comm -23 <(list_rel_paths "${all_roots[@]}") <(list_rel_paths "${ROOTS[@]}"))
+
+    # .bak copies that are only links into the repo
+    while IFS= read -r rel; do
+        for b in "$HOME/$rel".bak "$HOME/$rel".bak.*; do
+            if is_repo_link "$b"; then
+                do_remove "$b" || { fail "$(display_path "$b")" "could not remove"; continue; }
+                log "removed" "$(display_path "$b")" "${dry_prefix}backup was only a repo link"
+            fi
+        done
+    done < <(list_rel_paths "${all_roots[@]}")
+}
+
+# ---------------------------------------------------------------------------
 # Argument parsing
 # ---------------------------------------------------------------------------
 usage() {
@@ -207,11 +246,19 @@ Sync dotfiles from the repo's home/ directory to \$HOME via symlinks.
 With HOST, hosts/HOST/home/ is synced too, overriding files from home/.
 Available hosts: $(ls "$HOSTS_DIR" 2>/dev/null | tr '\n' ' ')
 
+The host is remembered in $(display_path "$HOST_FILE"), so later runs
+need no argument. Without a saved host, one named like \$(hostname -s)
+is used if it exists. When the host changes, links into this repo that
+the new host doesn't use (and .bak copies that are only links into the
+repo) are removed.
+
 Options:
   -s, --skip-existing   Skip files that already exist (mutually exclusive with -o)
   -o, --overwrite       Overwrite existing files without backup (mutually exclusive with -s)
   -f, --files PATHS...  Only sync specific files (paths relative to home/)
   -H, --host NAME       Same as giving HOST; can come after --files
+      --no-host         Common files only, and forget the saved host
+  -p, --prune           Remove stale links into the repo even if the host didn't change
   -n, --dry-run         Show what would be done without making changes
   -h, --help            Show this help
 
@@ -251,6 +298,14 @@ parse_args() {
                 HOST="$2"
                 shift 2
                 ;;
+            --no-host)
+                NO_HOST=true
+                shift
+                ;;
+            -p|--prune)
+                PRUNE=true
+                shift
+                ;;
             -n|--dry-run)
                 DRY_RUN=true
                 shift
@@ -278,7 +333,28 @@ main() {
     parse_args "$@"
 
     [[ ! -d "$DOTS_HOME" ]] && err "home/ directory not found at $DOTS_HOME"
+    $NO_HOST && [[ -n "$HOST" ]] && err "--no-host and a host can't be combined"
     ROOTS=("$DOTS_HOME")
+
+    # Pick the host: argument, else saved, else one named like this machine
+    local saved_host="" have_saved=false explicit=false
+    if [[ -f "$HOST_FILE" ]]; then
+        have_saved=true
+        saved_host="$(cat "$HOST_FILE")"
+    fi
+    if [[ -n "$HOST" ]] || $NO_HOST; then
+        explicit=true
+    elif $have_saved; then
+        HOST="$saved_host"
+        if [[ -n "$HOST" && ! -d "$HOSTS_DIR/$HOST/home" ]]; then
+            echo "warning: saved host '$HOST' is no longer in hosts/, using common files only" >&2
+            HOST=""
+        fi
+    else
+        local this_host
+        this_host="$(hostname -s 2>/dev/null || hostname)"
+        [[ -n "$this_host" && -d "$HOSTS_DIR/$this_host/home" ]] && HOST="$this_host"
+    fi
 
     if [[ -n "$HOST" ]]; then
         [[ -d "$HOSTS_DIR/$HOST/home" ]] \
@@ -310,6 +386,16 @@ main() {
         exit 0
     fi
 
+    # Clean up after a host switch, an explicit host (first run), or --prune.
+    # Never when the host was only guessed as none, so a missing state file
+    # can't strip a host's links.
+    local cleanup=false
+    if [[ ${#TARGET_FILES[@]} -eq 0 ]]; then
+        if $PRUNE || $explicit || { $have_saved && [[ "$saved_host" != "$HOST" ]]; }; then
+            cleanup=true
+        fi
+    fi
+
     local header="Syncing dotfiles -> \$HOME"
     [[ -n "$HOST" ]] && header="$header  (host: $HOST)"
     $DRY_RUN && header="$header  [dry run]"
@@ -319,6 +405,16 @@ main() {
     for f in "${files[@]}"; do
         sync_file "$f"
     done
+
+    $cleanup && prune_stale
+
+    # Remember the host for next time (not for partial or dry runs)
+    if [[ ${#TARGET_FILES[@]} -eq 0 ]] && ! $DRY_RUN && (( FAILS == 0 )); then
+        if ! $have_saved || [[ "$saved_host" != "$HOST" ]]; then
+            mkdir -p "$STATE_DIR" && printf '%s\n' "$HOST" > "$HOST_FILE" \
+                || echo "warning: could not save host to $(display_path "$HOST_FILE")" >&2
+        fi
+    fi
 
     echo ""
     if (( FAILS > 0 )); then
