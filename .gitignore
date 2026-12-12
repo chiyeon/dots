@@ -1,1 +1,6 @@
 .DS_Store
+
+# secrets and bytecode that land next to symlinked scripts
+mailsecrets.py
+__pycache__/
+*.pyc
