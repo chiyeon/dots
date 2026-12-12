@@ -151,7 +151,7 @@ zstyle ':vcs_info:git:*' formats '(%b) '
 autoload -Uz add-zsh-hook
 _prompt_precmd() {
     vcs_info
-    print -Pn "\e]2;%-3~\a" # Window title logic
+    print -Pn "\e]2;%3~\a" # window title: last 3 path components
 }
 add-zsh-hook precmd _prompt_precmd
 
