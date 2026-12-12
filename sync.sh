@@ -73,7 +73,7 @@ list_rel_paths() {
     local root f
     for root in "$@"; do
         [[ -d "$root" ]] || continue
-        find "$root" -type f -print | while IFS= read -r f; do
+        find "$root" \( -type f -o -type l \) -print | while IFS= read -r f; do
             echo "${f#"$root"/}"
         done
     done | LC_ALL=C sort -u
