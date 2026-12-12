@@ -16,6 +16,8 @@ Add a host to also link its files; they override `home/` where both have the sam
 ./sync.sh drpepper-t14s
 ```
 
+The host is remembered (in `~/.local/state/dots/host`), so later runs need no argument. Without a saved host, `sync.sh` uses the one named like `hostname -s` if it exists. Switching hosts removes the old host's links (only links that point into this repo are ever removed). `--no-host` goes back to common files only, `--prune` cleans up stale links without a switch, and `-n` shows what would happen. Failures are listed and make the script exit non-zero. Works with macOS's bash 3.2.
+
 Alternatively `./sync.sh --help`
 
 ### Default apps
@@ -33,7 +35,13 @@ thunar-preview
 ```
 
 ### Local overrides
-Machine-specific settings go in `~/.zshenv.local`, `~/.zshrc.local` and `~/.config/tmux/tmux.local.conf` (all untracked, sourced if present).
+Machine-specific settings go in `~/.zshenv.local`, `~/.zprofile.local`, `~/.zshrc.local` and `~/.config/tmux/tmux.local.conf` (all untracked, sourced if present).
+
+### Nested tmux
+A tmux started from an ssh session uses `C-a` as its prefix and a light status bar at the bottom; the local one keeps `C-b` and its bar at the top. F12 turns the local tmux "off" so every key (Alt-hjkl, shift-arrows...) reaches the inner one; F12 again turns it back on.
+
+### Secrets
+`hosts/*/home/.config/waybar/modules/mail.py` reads its IMAP login from `~/.config/waybar/mailsecrets.py` (`username`, `password`, `server`), which stays outside the repo.
 
 vim plugins are off by default. To turn them on for a machine:
 ```
@@ -41,4 +49,4 @@ echo 'export VIM_ENABLE_PLUGINS=1' >> ~/.zshenv.local
 ```
 
 ### Migrating from the old layout
-vim and tmux configs now live under `~/.config`. `sync.sh` doesn't remove old links, so on existing machines delete `~/.vimrc`, `~/.tmux.conf` and `~/.vim/autoload/plug.vim` first; vim and tmux read those before the `~/.config` copies.
+vim and tmux configs now live under `~/.config`. On existing machines delete an old `~/.tmux.conf` (tmux reads it before `~/.config/tmux/tmux.conf`). `~/.vimrc` is now a small shim that sync links for you; it loads `~/.config/vim/vimrc`, so a leftover real `~/.vimrc` just gets backed up to `~/.vimrc.bak`.
