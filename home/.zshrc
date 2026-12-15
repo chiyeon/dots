@@ -121,7 +121,6 @@ alias ff='find . | grep -E'
 alias d='dirs -v'
 alias t='tmux'
 alias v='vim'
-(( $+commands[bat] )) && alias cat='bat --paging=never'
 
 # Git Logic
 alias gs='git status'
