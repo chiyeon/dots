@@ -250,8 +250,11 @@ augroup END
 let s:vimdir = exists('$MYVIMDIR') ? substitute($MYVIMDIR, '/$', '', '') : expand('~/.vim')
 let s:plug = s:vimdir . '/autoload/plug.vim'
 if $VIM_ENABLE_PLUGINS == '1' && empty(glob(s:plug)) && executable('curl')
-    silent execute '!curl -fsLo ' . shellescape(s:plug) . ' --create-dirs '
+    " download beside it and move into place only on success, so an
+    " interrupted download can't leave a truncated plug.vim behind
+    silent execute '!curl -fsLo ' . shellescape(s:plug . '.part') . ' --create-dirs '
         \ . 'https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim'
+        \ . ' && mv ' . shellescape(s:plug . '.part') . ' ' . shellescape(s:plug)
 endif
 
 if $VIM_ENABLE_PLUGINS == '1' && filereadable(s:plug)

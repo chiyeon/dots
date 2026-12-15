@@ -43,9 +43,10 @@ A tmux started from an ssh session uses `C-a` as its prefix and a light status b
 ### Secrets
 `hosts/*/home/.config/waybar/modules/mail.py` reads its IMAP login from `~/.config/waybar/mailsecrets.py` (`username`, `password`, `server`), which stays outside the repo.
 
-vim plugins are off by default. To turn them on for a machine:
+### vim plugins
+vim plugins are on by default; vim-plug and the plugins download on the first run. To turn them off for a machine:
 ```
-echo 'export VIM_ENABLE_PLUGINS=1' >> ~/.zshenv.local
+echo 'export VIM_ENABLE_PLUGINS=0' >> ~/.zshenv.local
 ```
 
 ### Migrating from the old layout
